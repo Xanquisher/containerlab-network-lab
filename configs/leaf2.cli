@@ -1,0 +1,41 @@
+enter candidate
+# --- interfaces
+set / interface ethernet-1/1 admin-state enable
+set / interface ethernet-1/1 description to-spine1
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address 10.0.0.3/31
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 description to-spine2
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 10.0.0.7/31
+set / interface ethernet-1/3 admin-state enable
+set / interface ethernet-1/3 description to-server
+set / interface ethernet-1/3 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/3 subinterface 0 ipv4 address 192.168.20.1/24
+set / interface lo0 subinterface 0 ipv4 admin-state enable
+set / interface lo0 subinterface 0 ipv4 address 10.255.0.12/32
+# --- put everything in the default network instance (the global routing table)
+set / network-instance default interface ethernet-1/1.0
+set / network-instance default interface ethernet-1/2.0
+set / network-instance default interface ethernet-1/3.0
+set / network-instance default interface lo0.0
+# --- routing policies: leaves advertise only their own (local) routes; spines pass everything on
+set / routing-policy policy export-local statement 10 match protocol local
+set / routing-policy policy export-local statement 10 action policy-result accept
+set / routing-policy policy accept-all default-action policy-result accept
+# --- eBGP underlay
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 65002
+set / network-instance default protocols bgp router-id 10.255.0.12
+set / network-instance default protocols bgp ebgp-default-policy import-reject-all false
+set / network-instance default protocols bgp ebgp-default-policy export-reject-all false
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 2
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp group fabric export-policy [ export-local ]
+set / network-instance default protocols bgp group fabric import-policy [ accept-all ]
+set / network-instance default protocols bgp neighbor 10.0.0.2 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.0.2 peer-as 65000
+set / network-instance default protocols bgp neighbor 10.0.0.6 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.0.6 peer-as 65000
+commit now

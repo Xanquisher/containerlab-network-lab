@@ -1,0 +1,40 @@
+# A small data-center leaf-spine fabric: 2 spines, 2 leaves, 2 servers. Real Nokia SR Linux routers (eBGP underlay).
+name: dc-fabric
+
+mgmt:
+  network: clab-mgmt
+  ipv4-subnet: 172.30.50.0/24      # management network (like an out-of-band network in a real data center)
+
+topology:
+  kinds:
+    nokia_srlinux:
+      image: ghcr.io/nokia/srlinux:latest
+      type: ixr-d2l
+    linux:
+      image: ghcr.io/srl-labs/network-multitool:latest
+
+  nodes:
+    spine1: { kind: nokia_srlinux, mgmt-ipv4: 172.30.50.11 }
+    spine2: { kind: nokia_srlinux, mgmt-ipv4: 172.30.50.12 }
+    leaf1:  { kind: nokia_srlinux, mgmt-ipv4: 172.30.50.21 }
+    leaf2:  { kind: nokia_srlinux, mgmt-ipv4: 172.30.50.22 }
+    host1:
+      kind: linux
+      mgmt-ipv4: 172.30.50.31
+      exec:
+        - ip addr add 192.168.10.10/24 dev eth1
+        - ip route add 192.168.0.0/16 via 192.168.10.1 dev eth1
+    host2:
+      kind: linux
+      mgmt-ipv4: 172.30.50.32
+      exec:
+        - ip addr add 192.168.20.10/24 dev eth1
+        - ip route add 192.168.0.0/16 via 192.168.20.1 dev eth1
+
+  links:
+    - endpoints: ["spine1:e1-1", "leaf1:e1-1"]
+    - endpoints: ["spine1:e1-2", "leaf2:e1-1"]
+    - endpoints: ["spine2:e1-1", "leaf1:e1-2"]
+    - endpoints: ["spine2:e1-2", "leaf2:e1-2"]
+    - endpoints: ["leaf1:e1-3", "host1:eth1"]
+    - endpoints: ["leaf2:e1-3", "host2:eth1"]
